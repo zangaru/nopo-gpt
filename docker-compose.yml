@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: nopo-db
+    platform: linux/amd64  # M1/M2/M3 맥 호환성 보장
+    environment:
+      POSTGRES_USER: nopo_user
+      POSTGRES_PASSWORD: nopo_password
+      POSTGRES_DB: nopo_db
+    ports:
+      - "5433:5432"        # 5432가 이미 사용 중이므로 5433 사용
+    volumes:
+      - nopo-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nopo_user -d nopo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  nopo-db-data:

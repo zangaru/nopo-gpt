@@ -1,0 +1,6 @@
+requests==2.32.3
+beautifulsoup4==4.12.3
+pandas==2.2.3
+python-dotenv==1.0.1
+rapidfuzz==3.11.0  # 상호명 유사도 계산용
+psycopg2-binary==2.9.10

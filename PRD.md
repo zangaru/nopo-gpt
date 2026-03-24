@@ -16,7 +16,7 @@
 
 | 구분      | 기술                       |
 | --------- | -------------------------- |
-| Framework | Next.js 15 (App Router)    |
+| Framework | Next.js 16 (App Router)    |
 | Library   | React 19                   |
 | Language  | TypeScript 5 (Strict mode) |
 | Styling   | Tailwind CSS + shadcn/ui   |
@@ -85,12 +85,19 @@ nopo-gpt/
 │   ├── lib/
 │   │   ├── db/                     # Drizzle ORM 설정 및 쿼리
 │   │   ├── kakao/                  # 카카오 API 클라이언트
+│   │   ├── ai/                     # FastAPI AI 서버 HTTP 클라이언트
+│   │   ├── naver/                  # 네이버 API 클라이언트
 │   │   └── utils.ts
+│   ├── scripts/
+│   │   └── seed.ts                 # DB 초기 데이터 삽입 (Drizzle ORM 사용)
 │   └── types/                      # 전역 TypeScript 타입 정의
 │
 ├── ai-server/                      # FastAPI (Python)
 │   ├── app/
 │   │   ├── main.py
+│   │   ├── core/                   # 설정 및 공통 모듈
+│   │   │   ├── config.py           # 환경변수 로딩 (pydantic-settings)
+│   │   │   └── database.py         # DB 연결 설정
 │   │   ├── routers/
 │   │   │   ├── summary.py          # 리뷰 요약 API
 │   │   │   └── search.py           # 벡터 검색 API
@@ -99,18 +106,19 @@ nopo-gpt/
 │   │   │   ├── embedding.py        # 임베딩 생성 및 저장
 │   │   │   └── nopo_score.py       # 노포 지수 산출 로직
 │   │   └── models/                 # Pydantic 모델
+│   ├── .env.example                # 환경변수 템플릿
 │   ├── requirements.txt
 │   └── Dockerfile
 │
 ├── scripts/
-│   ├── pipeline/
-│   │   ├── fetch_public_data.py    # 공공데이터 수집
-│   │   ├── enrich_kakao.py         # 카카오 API 좌표 보강
-│   │   ├── fetch_naver_reviews.py  # 네이버 블로그 리뷰 수집
-│   │   └── run_pipeline.py         # 전체 파이프라인 실행
-│   └── seed.ts                     # DB 초기 데이터 삽입
+│   └── pipeline/                   # 데이터 수집 파이프라인 (Python)
+│       ├── fetch_public_data.py    # 공공데이터 수집
+│       ├── enrich_kakao.py         # 카카오 API 좌표 보강
+│       ├── fetch_naver_reviews.py  # 네이버 블로그 리뷰 수집
+│       └── run_pipeline.py         # 전체 파이프라인 실행
 │
 ├── docker-compose.yml
+├── .env.example                    # 루트 환경변수 템플릿
 ├── PRD.md
 ├── CHANGELOG.md
 ├── RULES.md
@@ -394,7 +402,7 @@ POST /api/pipeline/run
 
 ```env
 # .env.local (Next.js)
-DATABASE_URL=postgresql://user:password@localhost:5432/nopo
+DATABASE_URL=postgresql://user:password@localhost:5433/nopo
 KAKAO_API_KEY=
 NAVER_CLIENT_ID=
 NAVER_CLIENT_SECRET=
@@ -402,7 +410,7 @@ AI_SERVER_URL=http://localhost:8000
 
 # .env (FastAPI)
 OPENAI_API_KEY=
-DATABASE_URL=postgresql://user:password@localhost:5432/nopo
+DATABASE_URL=postgresql://user:password@localhost:5433/nopo
 ```
 
 ---
