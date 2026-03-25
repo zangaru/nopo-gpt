@@ -16,7 +16,7 @@
 
 | 구분      | 기술                       |
 | --------- | -------------------------- |
-| Framework | Next.js 16 (App Router)    |
+| Framework | Next.js 15 (App Router)    |
 | Library   | React 19                   |
 | Language  | TypeScript 5 (Strict mode) |
 | Styling   | Tailwind CSS + shadcn/ui   |
@@ -334,10 +334,10 @@ POST /api/pipeline/run
 
 ### Phase 1 — 환경 설정 & 데이터 파이프라인
 
-- [ ] 프로젝트 폴더 구조 초기 세팅 (web/, ai-server/, scripts/)
-- [ ] Next.js 15 + TypeScript Strict 세팅
-- [ ] FastAPI 기본 보일러플레이트
-- [ ] Docker Compose (PostgreSQL + pgvector + PostGIS)
+- [x] 프로젝트 폴더 구조 초기 세팅 (web/, ai-server/, scripts/)
+- [x] Next.js 16 + TypeScript Strict 세팅
+- [x] FastAPI 기본 보일러플레이트
+- [x] Docker Compose (PostgreSQL + pgvector + PostGIS)
 - [ ] 공공데이터 수집 스크립트 작성
 - [ ] 카카오 API 좌표 보강 스크립트 작성
 - [ ] 초기 데이터 seed 완료
