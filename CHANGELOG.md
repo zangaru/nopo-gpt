@@ -17,3 +17,9 @@
 - DB 스키마: `pipeline_match_failures` 테이블 추가 (매칭 실패 로그 수동 검토용)
 - 로컬 DB 포트 충돌 방지를 위해 5432 -> 5433 포트 사용으로 변경 (`docker-compose.yml`, `.env.example`, `PRD.md` 반영)
 - 문서 관리 규칙 확정: `PRD.md` (최신 스펙), `CHANGELOG.md` (변경 이력), `RULES.md` (프로젝트 규칙)
+
+## 2026-03-26
+
+- DB: Drizzle ORM 기반 `schema.ts` 스키마 구축 및 도커(PostgreSQL, PostGIS, pgvector) 마이그레이션 적용
+- Data: 공공데이터 파이프라인 수집용 파이썬 스크립트 기초 뼈대 작성 (`fetch_public_data.py`)
+- Docs: `RULES.md` 내에 'AI 협업 가이드(페어 프로그래밍 규칙 및 주석 관리 규칙)' 추가

@@ -10,6 +10,7 @@ import {
   timestamp,
   index,
   customType,
+  jsonb
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -79,7 +80,7 @@ export const pipelineMatchFailures = pgTable("pipeline_match_failures", {
   id: uuid("id").primaryKey().defaultRandom(),
   publicName: varchar("public_name", { length: 100 }).notNull(),
   publicAddress: varchar("public_address", { length: 255 }).notNull(),
-  kakaoResults: text("kakao_results"), // JSONB 대신 text로 우선 처리 (필요시 수정)
+  kakaoResults: jsonb("kakao_results"),
   reason: varchar("reason", { length: 50 }), // 'no_result' | 'low_confidence' | 'multiple_candidates'
   status: varchar("status", { length: 20 }).default("pending"), // 'pending' | 'resolved' | 'skipped'
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
