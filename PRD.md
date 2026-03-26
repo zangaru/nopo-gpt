@@ -340,7 +340,7 @@ POST /api/pipeline/run
 - [x] Docker Compose (PostgreSQL + pgvector + PostGIS)
 - [ ] 공공데이터 수집 스크립트 작성
 - [ ] 카카오 API 좌표 보강 스크립트 작성
-- [ ] 초기 데이터 seed 완료
+- [x] 초기 데이터 seed 완료
 
 ### Phase 2 — MVP (지도 + CRUD)
 
@@ -422,3 +422,12 @@ DATABASE_URL=postgresql://user:password@localhost:5433/nopo
 - 네이버 검색 API 문서: https://developers.naver.com/docs/serviceapi/search/blog/blog.md
 - pgvector GitHub: https://github.com/pgvector/pgvector
 - shadcn/ui 문서: https://ui.shadcn.com
+
+---
+
+## 🏃‍♂️ 병렬(Agile) 개발 방식 가이드 (프론트/백엔드 협업용)
+
+**백엔드(수빈)와 프론트엔드(주하)의 작업 병목(무한 대기)을 막기 위한 필수 협업 전략입니다.**
+1. **임시 Seed 데이터부터 넣기**: `web/scripts/seed.ts`를 통해 가짜/임시 노포 2~3개를 먼저 DB에 빠르게 꽂습니다.
+2. **Server Actions (API) 연동 우선**: 주하님이 화면 구성 요소에서 바로 호출할 징검다리 함수(`web/actions/restaurant.ts` 등)를 먼저 짜줍니다. 프론트는 이 함수를 바탕으로 바로 즉시 UI/디자인 작업을 시작합니다.
+3. **뒷단에서 무거운 본작업(파이프라인) 비동기 진행**: 화면을 그리는 동안, 수빈님은 마음 편히 **[전국구 대용량 CSV 수동 다운로드 + 파이썬 필터링 + 카카오/네이버 API 보강 + AI 분석]** 등 방대하고 무거운 진짜 데이터 파이프라인 수집 작업을 독립적이고 천천히 완성해 나갑니다.

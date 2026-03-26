@@ -23,3 +23,8 @@
 - DB: Drizzle ORM 기반 `schema.ts` 스키마 구축 및 도커(PostgreSQL, PostGIS, pgvector) 마이그레이션 적용
 - Data: 공공데이터 파이프라인 수집용 파이썬 스크립트 기초 뼈대 작성 (`fetch_public_data.py`)
 - Docs: `RULES.md` 내에 'AI 협업 가이드(페어 프로그래밍 규칙 및 주석 관리 규칙)' 추가
+
+## 2026-03-27
+
+- Data: `web/scripts/seed.ts`를 통해 프론트 테스트용 더미 시드 데이터(우래옥, 청진옥) 생성 및 DB 반영
+- Backend: UI 연동을 위한 Next.js Server Actions(`getAllRestaurants`, `getRestaurantById`) 1차 뼈대 구축 완료
