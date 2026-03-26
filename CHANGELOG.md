@@ -26,5 +26,6 @@
 
 ## 2026-03-27
 
+- Data: `fetch_public_data.py` 지능형 탐색 로직 구현 (1000개 요청, 페이지 무한 탐색, 20년 이상 노포 필터링)
 - Data: `web/scripts/seed.ts`를 통해 프론트 테스트용 더미 시드 데이터(우래옥, 청진옥) 생성 및 DB 반영
 - Backend: UI 연동을 위한 Next.js Server Actions(`getAllRestaurants`, `getRestaurantById`) 1차 뼈대 구축 완료
