@@ -38,3 +38,5 @@
 
 - Data: 카카오 로컬 API 연동 및 주소 → 좌표(lat/lng) 변환 스크립트 완성 (`scripts/pipeline/kakao_geocode.py`)
 - Data: 폴백(Fallback) 검색 로직 추가 (이름+주소 검색 실패 시 이름만으로 재시도)
+- Data: 대용량 CSV 초기 로딩 스크립트 완성 (`scripts/pipeline/load_csv.py`) — 220만 건 중 서울 노포 27,643개 추출 성공
+- Data: 풀 파이프라인(공공데이터 수집 → 카카오 좌표 보강 → DB 저장) 3단계 완성 및 테스트 통과 (19/20개 저장)
