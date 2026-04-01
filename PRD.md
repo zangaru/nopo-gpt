@@ -338,8 +338,8 @@ POST /api/pipeline/run
 - [x] Next.js 16 + TypeScript Strict 세팅
 - [x] FastAPI 기본 보일러플레이트
 - [x] Docker Compose (PostgreSQL + pgvector + PostGIS)
-- [ ] 공공데이터 수집 스크립트 작성
-- [ ] 카카오 API 좌표 보강 스크립트 작성
+- [x] 공공데이터 수집 스크립트 작성
+- [x] 카카오 API 좌표 보강 스크립트 작성
 - [x] 초기 데이터 seed 완료
 
 ### Phase 2 — MVP (지도 + CRUD)

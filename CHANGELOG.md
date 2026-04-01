@@ -29,3 +29,12 @@
 - Data: `fetch_public_data.py` 지능형 탐색 로직 구현 (1000개 요청, 페이지 무한 탐색, 20년 이상 노포 필터링)
 - Data: `web/scripts/seed.ts`를 통해 프론트 테스트용 더미 시드 데이터(우래옥, 청진옥) 생성 및 DB 반영
 - Backend: UI 연동을 위한 Next.js Server Actions(`getAllRestaurants`, `getRestaurantById`) 1차 뼈대 구축 완료
+
+## 2026-03-30
+
+- Backend: 사용자 리뷰 작성/조회 Server Actions 추가 (`web/actions/review.ts` — `createReview`, `getReviewsByRestaurantId`)
+
+## 2026-04-01
+
+- Data: 카카오 로컬 API 연동 및 주소 → 좌표(lat/lng) 변환 스크립트 완성 (`scripts/pipeline/kakao_geocode.py`)
+- Data: 폴백(Fallback) 검색 로직 추가 (이름+주소 검색 실패 시 이름만으로 재시도)
