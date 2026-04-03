@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-04-03
+
+- Docs: 루트 `.env.example` 정비 — 누락된 `KAKAO_REST_API_KEY`, `PUBLIC_DATA_API_KEY` 키 추가 및 발급처 주석 보강
+- Docs: `web/.env.example` 신규 생성 — Next.js 전용 환경변수 템플릿
+- Docs: `README.md` 팀원 온보딩 가이드 작성 — 환경변수 세팅, Docker 실행, 각 서버 실행 방법 포함
+
 ## 2026-03-24
 
 - 모노레포(Turborepo) → 단순 폴더 분리 방식으로 변경 (`web/`, `ai-server/`, `scripts/`)
