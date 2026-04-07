@@ -17,6 +17,7 @@
   - `getAllRestaurants(limit)` — limit 파라미터 추가
 - Backend: `web/lib/db/schema.ts` `restaurantsRelations` / `reviewsRelations` 추가 — Drizzle `with` 쿼리 지원
 - Infra: `logs/` 디렉토리 추가 — 파이프라인 로그 및 체크포인트 저장 경로
+- Docs: `PRD.md` 서비스 범위 명시 — v1은 서울 한정 (노포 27,643개), 전국 확장은 v2 이후 검토
 
 ## 2026-04-03
 
