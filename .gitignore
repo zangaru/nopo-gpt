@@ -44,3 +44,7 @@ env/
 # .env -> Already caught by general .env rule
 .pytest_cache/
 .mypy_cache/
+
+# Pipeline logs & checkpoints (로컬 실행 파일, git 불필요)
+logs/*.log
+logs/*.json

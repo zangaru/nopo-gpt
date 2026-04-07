@@ -2,40 +2,124 @@
 
 import { db } from "@/lib/db";
 import { restaurants } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and, between, desc } from "drizzle-orm";
+
+// 지도 뷰포트 영역을 표현하는 타입
+// 카카오맵에서 getBounds()로 받아오는 값과 동일한 구조
+export type MapBounds = {
+  swLat: number; // 남서쪽 위도 (최솟값)
+  swLng: number; // 남서쪽 경도 (최솟값)
+  neLat: number; // 북동쪽 위도 (최댓값)
+  neLng: number; // 북동쪽 경도 (최댓값)
+};
+
+export type RestaurantSummary = {
+  id: string;
+  name: string;
+  address: string;
+  category: string | null;
+  lat: string;
+  lng: string;
+  nopoScore: string | null;
+  summary: string | null;
+  openedAt: string | null;
+};
 
 /**
- * [주하(프론트엔드)님을 위한 Server Actions]
- * 이 파일 안에 있는 함수들은 클라이언트(화면) 액션에서 직접 호출할 수 있으며,
- * 자동으로 서버 환경에서 안전하게 DB를 찌르고 데이터만 JSON으로 예쁘게 뱉어줍니다!
+ * 지도 뷰포트 내 식당 목록 조회 (마커 표시용)
+ *
+ * [주하(프론트엔드)님께]
+ * 카카오맵에서 지도 이동/줌 이벤트 발생 시 이 함수를 호출하세요.
+ * 현재 보이는 지도 영역 안의 식당만 효율적으로 가져옵니다.
+ *
+ * 사용 예시:
+ *   const bounds = map.getBounds();
+ *   const result = await getRestaurantsByBounds({
+ *     swLat: bounds.getSouthWest().getLat(),
+ *     swLng: bounds.getSouthWest().getLng(),
+ *     neLat: bounds.getNorthEast().getLat(),
+ *     neLng: bounds.getNorthEast().getLng(),
+ *   });
  */
-
-// 1. 샘플용 전체 식당 목록 가져오기 (초기 화면 테스트용)
-export async function getAllRestaurants() {
+export async function getRestaurantsByBounds(
+  bounds: MapBounds,
+  limit: number = 100
+) {
   try {
-    // Drizzle ORM을 이용해 restaurants 테이블의 모든 데이터 가져오기 (Select * from restaurants)
-    const data = await db.select().from(restaurants);
+    const data = await db
+      .select({
+        id: restaurants.id,
+        name: restaurants.name,
+        address: restaurants.address,
+        category: restaurants.category,
+        lat: restaurants.lat,
+        lng: restaurants.lng,
+        nopoScore: restaurants.nopoScore,
+        summary: restaurants.summary,
+        openedAt: restaurants.openedAt,
+      })
+      .from(restaurants)
+      .where(
+        and(
+          // 위도: 남서(sw) ~ 북동(ne) 사이
+          between(restaurants.lat, String(bounds.swLat), String(bounds.neLat)),
+          // 경도: 남서(sw) ~ 북동(ne) 사이
+          between(restaurants.lng, String(bounds.swLng), String(bounds.neLng))
+        )
+      )
+      // 노포 지수 높은 순 정렬 (null은 뒤로)
+      .orderBy(desc(restaurants.nopoScore))
+      .limit(limit);
+
     return { success: true, data };
   } catch (error) {
-    console.error("❌ 식당 목록 조회 에러:", error);
-    return { success: false, error: "식당 데이터를 불러오는데 실패했습니다." };
+    console.error("getRestaurantsByBounds error:", error);
+    return { success: false, error: "식당 목록을 불러오는데 실패했습니다." };
   }
 }
 
-// 2. ID로 특정 식당 상세 정보 가져오기 (상세 페이지용)
+/**
+ * 식당 상세 정보 조회 (리뷰 포함)
+ * 상세 페이지에서 사용
+ */
 export async function getRestaurantById(id: string) {
   try {
     const restaurant = await db.query.restaurants.findFirst({
       where: eq(restaurants.id, id),
+      // 해당 식당의 리뷰도 함께 가져오기
+      with: {
+        reviews: {
+          orderBy: desc(restaurants.createdAt),
+          limit: 20,
+        },
+      },
     });
-    
+
     if (!restaurant) {
       return { success: false, error: "식당을 찾을 수 없습니다." };
     }
-    
+
     return { success: true, data: restaurant };
   } catch (error) {
-    console.error("❌ 식당 상세 조회 에러:", error);
-    return { success: false, error: "맛집 정보를 불러오는데 실패했습니다." };
+    console.error("getRestaurantById error:", error);
+    return { success: false, error: "식당 정보를 불러오는데 실패했습니다." };
+  }
+}
+
+/**
+ * 전체 식당 목록 (초기 화면 테스트용 — 실제 서비스에서는 getRestaurantsByBounds 사용 권장)
+ */
+export async function getAllRestaurants(limit: number = 50) {
+  try {
+    const data = await db
+      .select()
+      .from(restaurants)
+      .orderBy(desc(restaurants.nopoScore))
+      .limit(limit);
+
+    return { success: true, data };
+  } catch (error) {
+    console.error("getAllRestaurants error:", error);
+    return { success: false, error: "식당 데이터를 불러오는데 실패했습니다." };
   }
 }

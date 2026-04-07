@@ -1,0 +1,2 @@
+# 이 파일은 logs/ 디렉토리를 git에서 추적하기 위한 파일입니다.
+# logs/*.log, logs/*.json은 .gitignore에서 제외되어 있습니다.

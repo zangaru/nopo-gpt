@@ -5,18 +5,24 @@
 
 실행: python3 scripts/pipeline/load_csv.py
 
-[학습 포인트] API 방식 vs CSV 방식의 차이:
-- API 방식: 100건씩 수백만 번 요청 → 수십 시간 소요
-- CSV 방식: 로컬에서 수백만 건 순식간에 필터링 → 20년+ 영업중인 수천 건만 추려냄
-           그 수천 건만 카카오 API에 요청 → 훨씬 효율적!
+[핵심 설계 원칙]
+- 100개씩 배치 처리: 카카오 API → DB 저장 → 체크포인트 기록 반복
+- 중단/재실행 안전: logs/pipeline_progress.json에 진행 위치 저장
+  → 재실행 시 중단된 지점부터 자동으로 이어서 처리
+- 중복 방지: ON CONFLICT DO NOTHING으로 DB 중복 삽입 차단
 """
 
-import os
 import sys
+# nohup 실행 시 stdout 버퍼링으로 로그가 안 찍히는 문제 방지
+sys.stdout.reconfigure(line_buffering=True)
+
+import os
 import time
+import json
 import psycopg2
 import pandas as pd
 from datetime import datetime
+from typing import Optional
 from dotenv import load_dotenv
 
 sys.path.append(os.path.dirname(__file__))
@@ -26,54 +32,88 @@ env_path = os.path.join(os.path.dirname(__file__), '../../.env.local')
 load_dotenv(dotenv_path=env_path)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
-
 CSV_PATH = os.path.join(os.path.dirname(__file__), '../../cvs/식품_일반음식점.csv')
+
+# 체크포인트 파일 경로 (진행 상황 저장)
+CHECKPOINT_PATH = os.path.join(os.path.dirname(__file__), '../../logs/pipeline_progress.json')
+
+# 한 번에 처리할 배치 크기
+BATCH_SIZE = 100
+
+
+# ============================================================
+# 체크포인트: 진행 상황 저장/불러오기
+# ============================================================
+def load_checkpoint() -> int:
+    """
+    이전에 중단된 위치를 불러옵니다.
+    처음 실행이면 0을 반환합니다.
+
+    [학습 포인트] 왜 파일로 저장하나?
+    파이썬 변수는 프로세스가 종료되면 사라지지만,
+    파일은 디스크에 남아있어서 다음 실행 때도 읽을 수 있습니다.
+    """
+    if os.path.exists(CHECKPOINT_PATH):
+        with open(CHECKPOINT_PATH, 'r') as f:
+            data = json.load(f)
+            last_index = data.get('last_index', 0)
+            print(f"📌 체크포인트 발견! {last_index}번부터 이어서 시작합니다.")
+            return last_index
+    return 0
+
+
+def save_checkpoint(last_index: int):
+    """현재까지 처리한 마지막 인덱스를 파일에 저장합니다."""
+    os.makedirs(os.path.dirname(CHECKPOINT_PATH), exist_ok=True)
+    with open(CHECKPOINT_PATH, 'w') as f:
+        json.dump({'last_index': last_index, 'updated_at': datetime.now().isoformat()}, f)
+
+
+def clear_checkpoint():
+    """파이프라인 완료 시 체크포인트 파일을 삭제합니다."""
+    if os.path.exists(CHECKPOINT_PATH):
+        os.remove(CHECKPOINT_PATH)
+        print("🗑️  체크포인트 파일 삭제 완료 (전체 처리 완료)")
 
 
 # ============================================================
 # 1단계: CSV 로컬 필터링 (API 호출 없음 — 매우 빠름!)
 # ============================================================
-def load_and_filter_csv(max_count: int = 20) -> list:
+def load_and_filter_csv(region: str = '서울') -> list:
     """
     CSV 파일 전체를 pandas로 읽어 영업중 + 20년 이상 노포만 추려냅니다.
-    
+
     [학습 포인트] pandas의 강력함:
     수백만 행짜리 파일도 for문 없이 조건식 한 줄로 필터링합니다.
     df[조건] 문법을 '벡터 연산'이라고 하며, for문보다 수십 배 빠릅니다.
     """
-    
     print(f"📂 CSV 파일 읽는 중... (파일이 크면 조금 걸릴 수 있어요)")
-    
+
     df = pd.read_csv(CSV_PATH, encoding='cp949', on_bad_lines='skip', low_memory=False)
     print(f"  총 {len(df):,}개의 식당 데이터를 읽었습니다.")
-    
+
     current_year = datetime.now().year
-    
-    # 1. 영업중인 것만 필터 (상세영업상태명 == '영업')
+
+    # 1. 영업중인 것만 필터
     df = df[df['상세영업상태명'] == '영업']
     print(f"  영업중 필터 후: {len(df):,}개")
-    
-    # 2. 인허가일자 파싱 (문자열 → 연도 숫자)
-    # [학습 포인트] pd.to_datetime: 문자열을 날짜 타입으로 변환. errors='coerce'는 변환 실패 시 NaT(Not a Time)으로 처리
+
+    # 2. 인허가일자 파싱 및 20년 이상 필터
     df['인허가일자'] = pd.to_datetime(df['인허가일자'], errors='coerce')
-    df = df.dropna(subset=['인허가일자'])  # 날짜가 없는 행 제거
-    
-    # 3. 개업 연도 계산 후 20년 이상만 필터
+    df = df.dropna(subset=['인허가일자'])
     df['개업연도'] = df['인허가일자'].dt.year
     df['연차'] = current_year - df['개업연도']
     df = df[df['연차'] >= 20]
     print(f"  20년 이상 노포 필터 후: {len(df):,}개")
-    
-    # 4. 서울 지역만 우선 추려내기 (나중에 전국으로 확장 가능)
-    df = df[df['도로명주소'].str.startswith('서울', na=False) | 
-            df['지번주소'].str.startswith('서울', na=False)]
-    print(f"  서울 지역 필터 후: {len(df):,}개")
-    
-    # 5. max_count개만 추출 (테스트용 - 실서비스 때는 이 줄을 제거하면 전체 처리!)
-    df = df.head(max_count)
-    print(f"\n✅ 최종 처리 대상: {len(df)}개 (테스트 모드: 최대 {max_count}개 제한)\n")
-    
-    # pandas DataFrame → 파이썬 리스트로 변환
+
+    # 3. 지역 필터
+    if region:
+        df = df[df['도로명주소'].str.startswith(region, na=False) |
+                df['지번주소'].str.startswith(region, na=False)]
+        print(f"  {region} 지역 필터 후: {len(df):,}개")
+
+    print(f"\n✅ 최종 처리 대상: {len(df):,}개\n")
+
     candidates = []
     for _, row in df.iterrows():
         address = row.get('도로명주소') or row.get('지번주소', '')
@@ -84,54 +124,47 @@ def load_and_filter_csv(max_count: int = 20) -> list:
             "phone": str(row.get('전화번호', '')) if pd.notna(row.get('전화번호')) else '',
             "opened_year": int(row['개업연도']),
         })
-    
+
     return candidates
 
 
 # ============================================================
-# 2단계: 카카오 좌표 보강
+# 2단계: 카카오 좌표 보강 (배치 단위)
 # ============================================================
-def enrich_with_kakao(candidates: list) -> list:
-    """각 후보 식당의 이름/주소로 카카오 API를 조회해 lat/lng 좌표를 보강합니다."""
-    
+def enrich_batch_with_kakao(batch: list) -> tuple[list, list]:
+    """배치(100개) 단위로 카카오 API를 호출해 좌표를 보강합니다."""
     enriched = []
     failed = []
-    print(f"🗺️  카카오 좌표 보강 시작 ({len(candidates)}개)")
-    
-    for i, c in enumerate(candidates, 1):
-        print(f"  [{i}/{len(candidates)}] {c['name']} 검색 중...")
+
+    for c in batch:
         kakao = search_kakao_place(c["name"], c["address"])
-        time.sleep(0.3)
-        
+        time.sleep(0.3)  # 카카오 API 호출 간격
+
         if not kakao:
             failed.append(c)
-            print(f"    ⚠️  좌표 없음 → 매칭 실패 목록에 추가")
             continue
-        
+
         c["lat"] = kakao["lat"]
         c["lng"] = kakao["lng"]
         if kakao.get("road_address"):
             c["address"] = kakao["road_address"]
-        
         enriched.append(c)
-        print(f"    ✅ ({c['lat']}, {c['lng']})")
-    
-    print(f"\n  좌표 확보: {len(enriched)}개 / 매칭 실패: {len(failed)}개")
-    return enriched
+
+    return enriched, failed
 
 
 # ============================================================
-# 3단계: DB 저장
+# 3단계: DB 저장 (배치 단위)
 # ============================================================
-def save_to_db(restaurants: list):
-    """보강된 식당 데이터를 DB에 저장합니다. 중복은 자동으로 건너뜁니다."""
-    
-    print(f"\n💾 DB 저장 시작 ({len(restaurants)}개)")
-    
+def save_batch_to_db(restaurants: list) -> int:
+    """보강된 식당 배치를 DB에 저장합니다. 중복은 자동으로 건너뜁니다."""
+    if not restaurants:
+        return 0
+
     conn = psycopg2.connect(DATABASE_URL)
     cur = conn.cursor()
-    
     saved_count = 0
+
     for r in restaurants:
         try:
             cur.execute("""
@@ -153,13 +186,53 @@ def save_to_db(restaurants: list):
             print(f"  ❌ 저장 실패: {r['name']} - {e}")
             conn.rollback()
             continue
-    
+
     conn.commit()
     cur.close()
     conn.close()
-    
-    print(f"🎉 총 {saved_count}개 저장 완료!")
+    return saved_count
 
+
+# ============================================================
+# 3-2단계: 매칭 실패 항목 DB 저장
+# ============================================================
+def save_batch_failures_to_db(failed: list):
+    """
+    카카오 좌표 보강에 실패한 항목을 pipeline_match_failures 테이블에 저장합니다.
+    나중에 수동으로 검토하거나 사용자 제보로 보완할 수 있어요.
+
+    [PRD 디자인 연계]
+    reason: 'no_result'     → 카카오에 상호명 자체가 없음
+    reason: 'low_confidence' → 유사도 미달 (PRD 매칭 로직 구현 시)
+    status: 'pending'       → 추후 수동 검토 대기 상태
+    """
+    if not failed:
+        return
+
+    conn = psycopg2.connect(DATABASE_URL)
+    cur = conn.cursor()
+
+    for f in failed:
+        try:
+            cur.execute("""
+                INSERT INTO pipeline_match_failures
+                    (public_name, public_address, reason, status)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT DO NOTHING
+            """, (
+                f["name"],
+                f["address"],
+                "no_result",   # 카카오 검색 결과 0건
+                "pending",     # 나중에 수동 검토/스킵 가능
+            ))
+        except Exception as e:
+            print(f"  ❌ 실패 로그 저장 오류: {f['name']} - {e}")
+            conn.rollback()
+            continue
+
+    conn.commit()
+    cur.close()
+    conn.close()
 
 # ============================================================
 # 메인 실행
@@ -168,20 +241,54 @@ def run():
     print("=" * 55)
     print("🚀 NoPo-GPT CSV 초기 데이터 로딩 시작!")
     print("=" * 55 + "\n")
-    
-    # 테스트로 20개만 먼저 처리 (성공하면 max_count를 늘려서 전체 처리)
-    candidates = load_and_filter_csv(max_count=20)
-    if not candidates:
+
+    # 1단계: CSV 전체 필터링
+    all_candidates = load_and_filter_csv(region='서울')
+    total = len(all_candidates)
+
+    if not all_candidates:
         print("❌ 필터링된 후보가 없습니다.")
         return
-    
-    enriched = enrich_with_kakao(candidates)
-    if not enriched:
-        print("❌ 좌표 보강 성공한 식당이 없습니다.")
-        return
-    
-    save_to_db(enriched)
-    print("\n✨ CSV 초기 로딩 완료!")
+
+    # 체크포인트에서 이어서 시작할 위치 불러오기
+    start_index = load_checkpoint()
+
+    total_saved = 0
+    total_failed = 0
+
+    print(f"🗺️  카카오 좌표 보강 + DB 저장 시작")
+    print(f"   총 {total:,}개 중 {start_index}번부터 처리 ({total - start_index:,}개 남음)\n")
+
+    # BATCH_SIZE(100)개씩 나눠서 처리
+    for batch_start in range(start_index, total, BATCH_SIZE):
+        batch_end = min(batch_start + BATCH_SIZE, total)
+        batch = all_candidates[batch_start:batch_end]
+
+        print(f"--- 배치 [{batch_start + 1} ~ {batch_end} / {total:,}] ---")
+
+        # 2단계: 카카오 좌표 보강
+        enriched, failed = enrich_batch_with_kakao(batch)
+
+        # 3단계: DB 저장 (성공한 것)
+        saved = save_batch_to_db(enriched)
+        total_saved += saved
+        total_failed += len(failed)
+
+        # 3-2단계: 실패 항목도 DB에 기록 (나중에 수동 검토용)
+        save_batch_failures_to_db(failed)
+
+        print(f"  ✅ 저장 {saved}개 / ⚠️  실패 {len(failed)}개 → failures 테이블 기록 (누적 저장: {total_saved}개)\n")
+
+        # 체크포인트 업데이트 (다음 배치 시작 위치 저장)
+        save_checkpoint(batch_end)
+
+    # 완료 후 체크포인트 삭제
+    clear_checkpoint()
+
+    print("=" * 55)
+    print(f"🎉 전체 파이프라인 완료!")
+    print(f"   총 저장: {total_saved:,}개 / 총 실패: {total_failed:,}개")
+    print("=" * 55)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-04-07
+
+- Data: `load_csv.py` 전체 데이터 투입으로 전환 — `max_count` 제한 제거, `Optional[int]` 처리 (Python 3.9 호환)
+- Data: `load_csv.py` 배치 처리 + 체크포인트 재개 기능 추가 — 100개씩 카카오 API → DB 저장 반복, 중단 시 `logs/pipeline_progress.json`에서 이어서 실행 가능
+- Data: `load_csv.py` 매칭 실패 항목 처리 추가 — 카카오 검색 결과 없는 항목을 `pipeline_match_failures` 테이블에 `reason: no_result` / `status: pending`으로 저장
+- Data: `PYTHONUNBUFFERED=1` 환경변수로 `nohup` 실행 시 로그 버퍼링 문제 해결
+- Backend: `web/actions/restaurant.ts` Server Actions 완성
+  - `getRestaurantsByBounds(bounds, limit)` — 지도 뷰포트(NE/SW 좌표) 기반 식당 조회 신규 추가
+  - `getRestaurantById(id)` — 리뷰 포함 상세 조회로 개선 (`with: { reviews }`)
+  - `getAllRestaurants(limit)` — limit 파라미터 추가
+- Backend: `web/lib/db/schema.ts` `restaurantsRelations` / `reviewsRelations` 추가 — Drizzle `with` 쿼리 지원
+- Infra: `logs/` 디렉토리 추가 — 파이프라인 로그 및 체크포인트 저장 경로
+
 ## 2026-04-03
 
 - Docs: 루트 `.env.example` 정비 — 누락된 `KAKAO_REST_API_KEY`, `PUBLIC_DATA_API_KEY` 키 추가 및 발급처 주석 보강

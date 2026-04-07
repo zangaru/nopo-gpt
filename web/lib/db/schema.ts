@@ -12,7 +12,7 @@ import {
   customType,
   jsonb
 } from "drizzle-orm/pg-core";
-import { sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
 
 // pgvector를 위한 커스텀 타입 (1536차원)
 const vector = customType<{ data: number[] }>({
@@ -85,3 +85,20 @@ export const pipelineMatchFailures = pgTable("pipeline_match_failures", {
   status: varchar("status", { length: 20 }).default("pending"), // 'pending' | 'resolved' | 'skipped'
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
+
+// ============================================================
+// Relations (드리즐 with 쿼리를 위한 관계 설정)
+// ============================================================
+
+// restaurants → reviews (1:N)
+export const restaurantsRelations = relations(restaurants, ({ many }) => ({
+  reviews: many(reviews),
+}));
+
+// reviews → restaurants (N:1)
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  restaurant: one(restaurants, {
+    fields: [reviews.restaurantId],
+    references: [restaurants.id],
+  }),
+}));
