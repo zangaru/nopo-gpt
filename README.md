@@ -53,13 +53,20 @@ cp web/.env.example web/.env.local
 
 ---
 
-### Step 3. 데이터베이스 실행 (Docker)
+### Step 3. 데이터베이스 실행 및 초기 데이터 주입 (Docker)
 
 ```bash
 docker compose up -d
 ```
 
 PostgreSQL + PostGIS + pgvector가 **5433 포트**로 실행됩니다.
+
+실행된 후, 초기 데이터 파이프라인 처리가 끝난 **약 25,000개의 맛집 초기 데이터**를 로컬 DB에 주입합니다. (팀원 온보딩용)
+
+```bash
+# 주의: 먼저 cvs/nopo_data_dump.sql 파일을 다운받아 해당 경로에 위치시켜야 합니다.
+docker exec -i nopo-db psql -U nopo_user -d nopo_db < cvs/nopo_data_dump.sql
+```
 
 ---
 
