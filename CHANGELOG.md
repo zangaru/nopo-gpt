@@ -7,6 +7,7 @@
 
 ## 2026-04-16
 
+- Frontend: Stitch 시안 기반으로 메인 탐색 화면과 식당 상세 화면 UI를 추가하고, 메인 카드/마커에서 상세 페이지로 이동하는 정적 라우팅 흐름을 연결.
 - Frontend/Docs: `web/.env.local` 초기 생성 및 `web/next.config.ts` Turbopack 루트 고정, `PRD.md`의 Next.js 버전을 실제 코드 기준(v16)으로 정리해 프론트엔드 로컬 UI 작업 시작 환경 안정화.
 
 ## 2026-04-08
