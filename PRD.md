@@ -19,7 +19,7 @@
 
 | 구분      | 기술                       |
 | --------- | -------------------------- |
-| Framework | Next.js 15 (App Router)    |
+| Framework | Next.js 16 (App Router)    |
 | Library   | React 19                   |
 | Language  | TypeScript 5 (Strict mode) |
 | Styling   | Tailwind CSS + shadcn/ui   |
@@ -63,7 +63,7 @@
 
 ```
 nopo-gpt/
-├── web/                            # Next.js 15 App Router
+├── web/                            # Next.js 16 App Router
 │   ├── app/
 │   │   ├── (auth)/
 │   │   ├── (main)/
