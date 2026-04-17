@@ -1,8 +1,8 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { restaurants } from "@/lib/db/schema";
-import { eq, and, between, desc } from "drizzle-orm";
+import { restaurants, reviews } from "@/lib/db/schema";
+import { and, between, desc, eq } from "drizzle-orm";
 
 // 지도 뷰포트 영역을 표현하는 타입
 // 카카오맵에서 getBounds()로 받아오는 값과 동일한 구조
@@ -18,12 +18,31 @@ export type RestaurantSummary = {
   name: string;
   address: string;
   category: string | null;
+  lat: number;
+  lng: number;
+  nopoScore: number | null;
+  summary: string | null;
+  openedAt: string | null;
+};
+
+function normalizeRestaurantSummary(restaurant: {
+  id: string;
+  name: string;
+  address: string;
+  category: string | null;
   lat: string;
   lng: string;
   nopoScore: string | null;
   summary: string | null;
   openedAt: string | null;
-};
+}): RestaurantSummary {
+  return {
+    ...restaurant,
+    lat: Number(restaurant.lat),
+    lng: Number(restaurant.lng),
+    nopoScore: restaurant.nopoScore === null ? null : Number(restaurant.nopoScore),
+  };
+}
 
 /**
  * 지도 뷰포트 내 식당 목록 조회 (마커 표시용)
@@ -71,7 +90,7 @@ export async function getRestaurantsByBounds(
       .orderBy(desc(restaurants.nopoScore))
       .limit(limit);
 
-    return { success: true, data };
+    return { success: true, data: data.map(normalizeRestaurantSummary) };
   } catch (error) {
     console.error("getRestaurantsByBounds error:", error);
     return { success: false, error: "식당 목록을 불러오는데 실패했습니다." };
@@ -89,7 +108,7 @@ export async function getRestaurantById(id: string) {
       // 해당 식당의 리뷰도 함께 가져오기
       with: {
         reviews: {
-          orderBy: desc(restaurants.createdAt),
+          orderBy: desc(reviews.createdAt),
           limit: 20,
         },
       },
@@ -112,12 +131,22 @@ export async function getRestaurantById(id: string) {
 export async function getAllRestaurants(limit: number = 50) {
   try {
     const data = await db
-      .select()
+      .select({
+        id: restaurants.id,
+        name: restaurants.name,
+        address: restaurants.address,
+        category: restaurants.category,
+        lat: restaurants.lat,
+        lng: restaurants.lng,
+        nopoScore: restaurants.nopoScore,
+        summary: restaurants.summary,
+        openedAt: restaurants.openedAt,
+      })
       .from(restaurants)
       .orderBy(desc(restaurants.nopoScore))
       .limit(limit);
 
-    return { success: true, data };
+    return { success: true, data: data.map(normalizeRestaurantSummary) };
   } catch (error) {
     console.error("getAllRestaurants error:", error);
     return { success: false, error: "식당 데이터를 불러오는데 실패했습니다." };

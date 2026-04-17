@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { reviews } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 
 export type CreateReviewInput = {
   restaurantId: string;
@@ -44,7 +44,7 @@ export async function getReviewsByRestaurantId(restaurantId: string) {
       .select()
       .from(reviews)
       .where(eq(reviews.restaurantId, restaurantId))
-      .orderBy(reviews.createdAt);
+      .orderBy(desc(reviews.createdAt));
 
     return { success: true, data };
   } catch (error) {

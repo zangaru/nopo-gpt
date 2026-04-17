@@ -5,6 +5,12 @@
 
 ---
 
+## 2026-04-17
+
+- Docs: 다음 LLM이 현재 작업 상태와 역할 경계를 바로 이어받을 수 있도록 `HANDOFF.md` 인수인계 문서를 추가.
+- Docs: `README.md`와 `PRD.md`에 `HANDOFF.md` 우선 진입 경로를 명시해 작업 시작 순서를 고정.
+- Backend: `web/actions/restaurant.ts` 조회 응답을 숫자 좌표로 정규화하고, `web/actions/review.ts` 리뷰 정렬을 최신순으로 수정.
+
 ## 2026-04-16
 
 - Frontend: Stitch 시안 기반으로 메인 탐색 화면과 식당 상세 화면 UI를 추가하고, 메인 카드/마커에서 상세 페이지로 이동하는 정적 라우팅 흐름을 연결.

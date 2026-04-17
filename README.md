@@ -2,7 +2,7 @@
 
 공공데이터 + 카카오/네이버 API + LLM을 조합하여, AI가 리뷰를 분석하고 진정한 '노포 감성'을 찾아주는 지능형 맛집 가이드
 
-> 자세한 스펙은 [PRD.md](./PRD.md) 참고
+> 작업 시작 순서: [HANDOFF.md](./HANDOFF.md) -> [PRD.md](./PRD.md) -> [RULES.md](./RULES.md)
 
 ---
 
