@@ -14,21 +14,21 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-// pgvector를 위한 커스텀 타입 (1536차원)
+// pgvector 1536차원 벡터 타입
 const vector = customType<{ data: number[] }>({
   dataType() {
     return "vector(1536)";
   },
 });
 
-// PostGIS Point 타입을 위한 커스텀 타입
+// PostGIS Point 좌표 타입
 const geometry = customType<{ data: string }>({
   dataType() {
     return "geometry(Point, 4326)";
   },
 });
 
-// 유저 테이블
+// 사용자 테이블
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: varchar("email", { length: 255 }).unique().notNull(),
@@ -36,7 +36,7 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
-// 식당 테이블
+// 식당 기본 정보 테이블
 export const restaurants = pgTable(
   "restaurants",
   {
@@ -51,13 +51,13 @@ export const restaurants = pgTable(
     nopoScore: decimal("nopo_score", { precision: 3, scale: 1 }),
     summary: text("summary"),
     isVerified: boolean("is_verified").default(false),
-    location: geometry("location"), // PostGIS Point
-    embedding: vector("embedding"), // pgvector
+    location: geometry("location"), // 지도 좌표
+    embedding: vector("embedding"), // 리뷰 임베딩 벡터
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
   },
   (table) => ({
-    // 인덱스 설정
+    // 위치 검색용 인덱스
     locationIdx: index("idx_restaurants_location").using("gist", table.location),
   })
 );
@@ -69,7 +69,7 @@ export const reviews = pgTable("reviews", {
     .references(() => restaurants.id, { onDelete: "cascade" })
     .notNull(),
   userId: uuid("user_id").references(() => users.id),
-  source: varchar("source", { length: 20 }).default("user"), // 'user' | 'naver_blog'
+  source: varchar("source", { length: 20 }).default("user"), // 사용자 리뷰 / 외부 수집 리뷰 구분
   content: text("content").notNull(),
   rating: smallint("rating"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -81,21 +81,21 @@ export const pipelineMatchFailures = pgTable("pipeline_match_failures", {
   publicName: varchar("public_name", { length: 100 }).notNull(),
   publicAddress: varchar("public_address", { length: 255 }).notNull(),
   kakaoResults: jsonb("kakao_results"),
-  reason: varchar("reason", { length: 50 }), // 'no_result' | 'low_confidence' | 'multiple_candidates'
-  status: varchar("status", { length: 20 }).default("pending"), // 'pending' | 'resolved' | 'skipped'
+  reason: varchar("reason", { length: 50 }), // 실패 사유
+  status: varchar("status", { length: 20 }).default("pending"), // 처리 상태
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
 });
 
 // ============================================================
-// Relations (드리즐 with 쿼리를 위한 관계 설정)
+// Relations (Drizzle with 쿼리용 관계 설정)
 // ============================================================
 
-// restaurants → reviews (1:N)
+// restaurants -> reviews (1:N)
 export const restaurantsRelations = relations(restaurants, ({ many }) => ({
   reviews: many(reviews),
 }));
 
-// reviews → restaurants (N:1)
+// reviews -> restaurants (N:1)
 export const reviewsRelations = relations(reviews, ({ one }) => ({
   restaurant: one(restaurants, {
     fields: [reviews.restaurantId],

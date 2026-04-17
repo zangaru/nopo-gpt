@@ -10,6 +10,8 @@
 - Docs: 다음 LLM이 현재 작업 상태와 역할 경계를 바로 이어받을 수 있도록 `HANDOFF.md` 인수인계 문서를 추가.
 - Docs: `README.md`와 `PRD.md`에 `HANDOFF.md` 우선 진입 경로를 명시해 작업 시작 순서를 고정.
 - Backend: `web/actions/restaurant.ts` 조회 응답을 숫자 좌표로 정규화하고, `web/actions/review.ts` 리뷰 정렬을 최신순으로 수정.
+- Backend: `web/actions/restaurant.ts`의 식당 목록/상세 조회 타입을 고정해 Phase 2용 데이터 계약을 명확화.
+- Backend: `web/actions/review.ts`에 리뷰 작성/조회/수정/삭제 CRUD를 추가하고 응답 타입을 정규화.
 
 ## 2026-04-16
 

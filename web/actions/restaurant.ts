@@ -13,6 +13,7 @@ export type MapBounds = {
   neLng: number; // 북동쪽 경도 (최댓값)
 };
 
+// 지도 목록 화면에서 바로 쓰는 식당 요약 응답 타입
 export type RestaurantSummary = {
   id: string;
   name: string;
@@ -25,7 +26,38 @@ export type RestaurantSummary = {
   openedAt: string | null;
 };
 
-function normalizeRestaurantSummary(restaurant: {
+// 상세 화면 안에서 쓰는 개별 리뷰 응답 타입
+export type RestaurantReviewItem = {
+  id: string;
+  restaurantId: string;
+  userId: string | null;
+  source: string | null;
+  content: string;
+  rating: number | null;
+  createdAt: string | null;
+};
+
+// 상세 화면 전체 응답 타입
+export type RestaurantDetail = RestaurantSummary & {
+  phone: string | null;
+  isVerified: boolean | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  reviews: RestaurantReviewItem[];
+};
+
+// 성공/실패를 공통으로 감싸는 서버 액션 공통 응답 형태
+export type ActionResult<T> =
+  | {
+      success: true;
+      data: T;
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+type RestaurantSummaryRow = {
   id: string;
   name: string;
   address: string;
@@ -34,13 +66,59 @@ function normalizeRestaurantSummary(restaurant: {
   lng: string;
   nopoScore: string | null;
   summary: string | null;
-  openedAt: string | null;
-}): RestaurantSummary {
+  openedAt: Date | string | null;
+};
+
+type RestaurantDetailRow = RestaurantSummaryRow & {
+  phone: string | null;
+  isVerified: boolean | null;
+  createdAt: Date | string | null;
+  updatedAt: Date | string | null;
+  reviews: Array<{
+    id: string;
+    restaurantId: string;
+    userId: string | null;
+    source: string | null;
+    content: string;
+    rating: number | null;
+    createdAt: Date | string | null;
+  }>;
+};
+
+function normalizeDateValue(value: Date | string | null): string | null {
+  if (value === null) {
+    return null;
+  }
+
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function normalizeRestaurantSummary(restaurant: RestaurantSummaryRow): RestaurantSummary {
   return {
     ...restaurant,
     lat: Number(restaurant.lat),
     lng: Number(restaurant.lng),
     nopoScore: restaurant.nopoScore === null ? null : Number(restaurant.nopoScore),
+    openedAt: normalizeDateValue(restaurant.openedAt),
+  };
+}
+
+function normalizeRestaurantReview(review: RestaurantDetailRow["reviews"][number]): RestaurantReviewItem {
+  return {
+    ...review,
+    rating: review.rating === null ? null : Number(review.rating),
+    createdAt: normalizeDateValue(review.createdAt),
+  };
+}
+
+function normalizeRestaurantDetail(restaurant: RestaurantDetailRow): RestaurantDetail {
+  return {
+    ...normalizeRestaurantSummary(restaurant),
+    phone: restaurant.phone,
+    isVerified: restaurant.isVerified,
+    createdAt: normalizeDateValue(restaurant.createdAt),
+    updatedAt: normalizeDateValue(restaurant.updatedAt),
+    reviews: restaurant.reviews.map(normalizeRestaurantReview),
   };
 }
 
@@ -63,7 +141,7 @@ function normalizeRestaurantSummary(restaurant: {
 export async function getRestaurantsByBounds(
   bounds: MapBounds,
   limit: number = 100
-) {
+) : Promise<ActionResult<RestaurantSummary[]>> {
   try {
     const data = await db
       .select({
@@ -101,7 +179,7 @@ export async function getRestaurantsByBounds(
  * 식당 상세 정보 조회 (리뷰 포함)
  * 상세 페이지에서 사용
  */
-export async function getRestaurantById(id: string) {
+export async function getRestaurantById(id: string): Promise<ActionResult<RestaurantDetail>> {
   try {
     const restaurant = await db.query.restaurants.findFirst({
       where: eq(restaurants.id, id),
@@ -118,7 +196,7 @@ export async function getRestaurantById(id: string) {
       return { success: false, error: "식당을 찾을 수 없습니다." };
     }
 
-    return { success: true, data: restaurant };
+    return { success: true, data: normalizeRestaurantDetail(restaurant as unknown as RestaurantDetailRow) };
   } catch (error) {
     console.error("getRestaurantById error:", error);
     return { success: false, error: "식당 정보를 불러오는데 실패했습니다." };
@@ -128,7 +206,7 @@ export async function getRestaurantById(id: string) {
 /**
  * 전체 식당 목록 (초기 화면 테스트용 — 실제 서비스에서는 getRestaurantsByBounds 사용 권장)
  */
-export async function getAllRestaurants(limit: number = 50) {
+export async function getAllRestaurants(limit: number = 50): Promise<ActionResult<RestaurantSummary[]>> {
   try {
     const data = await db
       .select({
