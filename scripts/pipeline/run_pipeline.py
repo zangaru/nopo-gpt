@@ -10,6 +10,7 @@ import os
 import sys
 import time
 import psycopg2
+import pandas as pd
 from datetime import datetime
 from dotenv import load_dotenv
 
@@ -64,7 +65,11 @@ def fetch_nopo_candidates(page: int = 50, max_count: int = 5) -> list:
                 if not opened_date or len(str(opened_date).strip()) < 4:
                     continue
 
-                opened_year = int(str(opened_date).strip()[:4])
+                opened_at = pd.to_datetime(str(opened_date).strip(), errors="coerce")
+                if pd.isna(opened_at):
+                    continue
+
+                opened_year = int(opened_at.year)
                 if (current_year - opened_year) < 20:
                     continue
 
@@ -73,7 +78,7 @@ def fetch_nopo_candidates(page: int = 50, max_count: int = 5) -> list:
                     "address": r.get('LOTNO_ADDR', r.get('ROAD_NM_ADDR', '')).strip(),
                     "category": r.get('BZSTAT_SE_NM', ''),
                     "phone": r.get('TELNO', ''),
-                    "opened_year": opened_year,
+                    "opened_at": opened_at.date().isoformat(),
                 })
                 print(f"  🎉 노포 발견: {r.get('BPLC_NM')} ({current_year - opened_year}년)")
 
@@ -150,7 +155,7 @@ def save_to_db(restaurants: list):
                 r.get("phone"),
                 r["lat"],
                 r["lng"],
-                f"{r['opened_year']}-01-01",
+                r["opened_at"],
                 False
             ))
             saved_count += 1

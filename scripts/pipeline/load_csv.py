@@ -19,6 +19,7 @@ sys.stdout.reconfigure(line_buffering=True)
 import os
 import time
 import json
+import glob
 import psycopg2
 import pandas as pd
 from datetime import datetime
@@ -32,7 +33,9 @@ env_path = os.path.join(os.path.dirname(__file__), '../../.env.local')
 load_dotenv(dotenv_path=env_path)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
-CSV_PATH = os.path.join(os.path.dirname(__file__), '../../cvs/식품_일반음식점.csv')
+MAX_COUNT = int(os.getenv("MAX_COUNT", "0") or 0)
+CSV_CANDIDATES = glob.glob(os.path.join(os.path.dirname(__file__), '../../cvs/*.csv'))
+CSV_PATH = CSV_CANDIDATES[0] if CSV_CANDIDATES else None
 
 # 체크포인트 파일 경로 (진행 상황 저장)
 CHECKPOINT_PATH = os.path.join(os.path.dirname(__file__), '../../logs/pipeline_progress.json')
@@ -76,10 +79,22 @@ def clear_checkpoint():
         print("🗑️  체크포인트 파일 삭제 완료 (전체 처리 완료)")
 
 
+def normalize_phone(value) -> str:
+    """CSV에서 숫자로 읽힌 전화번호를 최대한 원래 문자열 형태로 복원합니다."""
+    if pd.isna(value):
+        return ""
+
+    phone = str(value).strip()
+    if phone.endswith(".0"):
+        phone = phone[:-2]
+
+    return phone
+
+
 # ============================================================
 # 1단계: CSV 로컬 필터링 (API 호출 없음 — 매우 빠름!)
 # ============================================================
-def load_and_filter_csv(region: str = '서울') -> list:
+def load_and_filter_csv(region: str = '서울', max_count: int = 0) -> list:
     """
     CSV 파일 전체를 pandas로 읽어 영업중 + 20년 이상 노포만 추려냅니다.
 
@@ -89,7 +104,16 @@ def load_and_filter_csv(region: str = '서울') -> list:
     """
     print(f"📂 CSV 파일 읽는 중... (파일이 크면 조금 걸릴 수 있어요)")
 
-    df = pd.read_csv(CSV_PATH, encoding='cp949', on_bad_lines='skip', low_memory=False)
+    if not CSV_PATH or not os.path.exists(CSV_PATH):
+        raise FileNotFoundError("cvs 폴더에서 CSV 파일을 찾지 못했습니다.")
+
+    df = pd.read_csv(
+        CSV_PATH,
+        encoding='cp949',
+        on_bad_lines='skip',
+        low_memory=False,
+        dtype={'전화번호': 'string'},
+    )
     print(f"  총 {len(df):,}개의 식당 데이터를 읽었습니다.")
 
     current_year = datetime.now().year
@@ -99,8 +123,10 @@ def load_and_filter_csv(region: str = '서울') -> list:
     print(f"  영업중 필터 후: {len(df):,}개")
 
     # 2. 인허가일자 파싱 및 20년 이상 필터
+    # 날짜 문자열이 들어오면 최대한 원본의 연/월/일을 그대로 보존한다.
     df['인허가일자'] = pd.to_datetime(df['인허가일자'], errors='coerce')
     df = df.dropna(subset=['인허가일자'])
+    df['개업일'] = df['인허가일자'].dt.date
     df['개업연도'] = df['인허가일자'].dt.year
     df['연차'] = current_year - df['개업연도']
     df = df[df['연차'] >= 20]
@@ -112,6 +138,10 @@ def load_and_filter_csv(region: str = '서울') -> list:
                 df['지번주소'].str.startswith(region, na=False)]
         print(f"  {region} 지역 필터 후: {len(df):,}개")
 
+    if max_count > 0:
+        df = df.head(max_count)
+        print(f"  테스트 제한 적용 후: {len(df):,}개")
+
     print(f"\n✅ 최종 처리 대상: {len(df):,}개\n")
 
     candidates = []
@@ -121,8 +151,8 @@ def load_and_filter_csv(region: str = '서울') -> list:
             "name": str(row['사업장명']).strip(),
             "address": str(address).strip(),
             "category": str(row.get('업태구분명', '')),
-            "phone": str(row.get('전화번호', '')) if pd.notna(row.get('전화번호')) else '',
-            "opened_year": int(row['개업연도']),
+            "phone": normalize_phone(row.get('전화번호', '')),
+            "opened_at": row['개업일'].isoformat(),
         })
 
     return candidates
@@ -178,7 +208,7 @@ def save_batch_to_db(restaurants: list) -> int:
                 r.get("phone") or None,
                 r["lat"],
                 r["lng"],
-                f"{r['opened_year']}-01-01",
+                r["opened_at"],
                 False
             ))
             saved_count += 1
@@ -243,7 +273,7 @@ def run():
     print("=" * 55 + "\n")
 
     # 1단계: CSV 전체 필터링
-    all_candidates = load_and_filter_csv(region='서울')
+    all_candidates = load_and_filter_csv(region='서울', max_count=MAX_COUNT)
     total = len(all_candidates)
 
     if not all_candidates:
