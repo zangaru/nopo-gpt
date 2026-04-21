@@ -23,7 +23,6 @@ import glob
 import psycopg2
 import pandas as pd
 from datetime import datetime
-from typing import Optional
 from dotenv import load_dotenv
 
 sys.path.append(os.path.dirname(__file__))
@@ -34,8 +33,11 @@ load_dotenv(dotenv_path=env_path)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 MAX_COUNT = int(os.getenv("MAX_COUNT", "0") or 0)
-CSV_CANDIDATES = glob.glob(os.path.join(os.path.dirname(__file__), '../../cvs/*.csv'))
-CSV_PATH = CSV_CANDIDATES[0] if CSV_CANDIDATES else None
+# 서울특별시 전용 CSV를 우선 사용, 없으면 첫 번째 CSV로 fallback
+_seoul_csv = os.path.join(os.path.dirname(__file__), '../../cvs/식품_일반음식점_서울특별시.csv')
+CSV_PATH = _seoul_csv if os.path.exists(_seoul_csv) else (
+    glob.glob(os.path.join(os.path.dirname(__file__), '../../cvs/*.csv')) or [None]
+)[0]
 
 # 체크포인트 파일 경로 (진행 상황 저장)
 CHECKPOINT_PATH = os.path.join(os.path.dirname(__file__), '../../logs/pipeline_progress.json')
@@ -94,7 +96,7 @@ def normalize_phone(value) -> str:
 # ============================================================
 # 1단계: CSV 로컬 필터링 (API 호출 없음 — 매우 빠름!)
 # ============================================================
-def load_and_filter_csv(region: str = '서울', max_count: int = 0) -> list:
+def load_and_filter_csv(max_count: int = 0) -> list:
     """
     CSV 파일 전체를 pandas로 읽어 영업중 + 20년 이상 노포만 추려냅니다.
 
@@ -132,12 +134,6 @@ def load_and_filter_csv(region: str = '서울', max_count: int = 0) -> list:
     df = df[df['연차'] >= 20]
     print(f"  20년 이상 노포 필터 후: {len(df):,}개")
 
-    # 3. 지역 필터
-    if region:
-        df = df[df['도로명주소'].str.startswith(region, na=False) |
-                df['지번주소'].str.startswith(region, na=False)]
-        print(f"  {region} 지역 필터 후: {len(df):,}개")
-
     if max_count > 0:
         df = df.head(max_count)
         print(f"  테스트 제한 적용 후: {len(df):,}개")
@@ -174,10 +170,27 @@ def enrich_batch_with_kakao(batch: list) -> tuple[list, list]:
             failed.append(c)
             continue
 
+        # 음식점 카테고리 검증 — 관광명소, 주거시설 등 오매핑 방지
+        kakao_category = kakao.get("category", "")
+        if not kakao_category.startswith("음식점"):
+            failed.append(c)
+            continue
+
+        # 서울 주소 검증 — 동명 타 지역 식당으로 오매핑 방지
+        road_address = kakao.get("road_address", "")
+        if not road_address.startswith("서울"):
+            failed.append(c)
+            continue
+
         c["lat"] = kakao["lat"]
         c["lng"] = kakao["lng"]
-        if kakao.get("road_address"):
-            c["address"] = kakao["road_address"]
+        c["address"] = road_address
+        # 카카오 카테고리로 덮어쓰기 (공공데이터 업태구분명보다 정확)
+        # category_name 형식: "음식점 > 한식 > 국수,칼국수" → 두 번째 세그먼트 사용 (카카오맵 표기 기준)
+        kakao_category = kakao.get("category", "")
+        if kakao_category:
+            segments = kakao_category.split(" > ")
+            c["category"] = segments[1].strip() if len(segments) >= 2 else segments[-1].strip()
         enriched.append(c)
 
     return enriched, failed
@@ -198,8 +211,8 @@ def save_batch_to_db(restaurants: list) -> int:
     for r in restaurants:
         try:
             cur.execute("""
-                INSERT INTO restaurants (name, address, category, phone, lat, lng, opened_at, is_verified)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                INSERT INTO restaurants (name, address, category, phone, lat, lng, opened_at, is_verified, location)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, ST_SetSRID(ST_MakePoint(%s, %s), 4326))
                 ON CONFLICT DO NOTHING
             """, (
                 r["name"],
@@ -209,7 +222,9 @@ def save_batch_to_db(restaurants: list) -> int:
                 r["lat"],
                 r["lng"],
                 r["opened_at"],
-                False
+                False,
+                r["lng"],  # ST_MakePoint는 경도(X) 먼저
+                r["lat"],  # 위도(Y) 나중
             ))
             saved_count += 1
         except Exception as e:
@@ -273,7 +288,7 @@ def run():
     print("=" * 55 + "\n")
 
     # 1단계: CSV 전체 필터링
-    all_candidates = load_and_filter_csv(region='서울', max_count=MAX_COUNT)
+    all_candidates = load_and_filter_csv(max_count=MAX_COUNT)
     total = len(all_candidates)
 
     if not all_candidates:

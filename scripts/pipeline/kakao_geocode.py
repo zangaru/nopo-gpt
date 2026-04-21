@@ -43,12 +43,12 @@ def search_kakao_place(name: str, address: str) -> Optional[dict]:
         
         documents = response.json().get("documents", [])
         
-        # 검색 결과가 없으면 이름만으로 재시도 (폴백)
+        # 검색 결과가 없으면 "이름 + 서울"로 재시도 (지역 조건 유지)
         if not documents:
             fallback_response = requests.get(
                 "https://dapi.kakao.com/v2/local/search/keyword.json",
                 headers=headers,
-                params={"query": name, "size": 1}
+                params={"query": f"{name} 서울", "size": 1}
             )
             documents = fallback_response.json().get("documents", [])
         
@@ -62,9 +62,10 @@ def search_kakao_place(name: str, address: str) -> Optional[dict]:
         return {
             "kakao_place_id": result.get("id"),
             "kakao_place_name": result.get("place_name"),
-            "lat": result.get("y"),  # y = 위도(latitude)
-            "lng": result.get("x"),  # x = 경도(longitude)
+            "lat": result.get("y"),   # y = 위도(latitude)
+            "lng": result.get("x"),   # x = 경도(longitude)
             "road_address": result.get("road_address_name"),
+            "category": result.get("category_name", ""),  # 예: "음식점 > 한식 > 국수,칼국수"
         }
 
     except Exception as e:
