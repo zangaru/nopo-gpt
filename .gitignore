@@ -48,3 +48,6 @@ env/
 # Pipeline logs & checkpoints (로컬 실행 파일, git 불필요)
 logs/*.log
 logs/*.json
+
+# 공공데이터 CSV (대용량, git 불필요 — 직접 다운로드)
+cvs/*.csv
