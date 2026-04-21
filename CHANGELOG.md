@@ -5,6 +5,17 @@
 
 ---
 
+## 2026-04-21
+
+- Docs: `RULES.md` AI 협업 가이드를 학습용 멘토링 규칙에서 모든 AI에 통용되는 실용 가이드로 교체. 주석 규칙에 JSDoc 형식 명시, HANDOFF.md 작업 완료 후 즉시 업데이트 규칙 추가.
+- Docs: `HANDOFF.md` 현재 상태를 git 이력 기반으로 갱신, 백엔드/프론트 역할별 다음 할 일 분리 정리.
+- Docs: `PRD.md` Phase 2 체크박스 실제 완료 상태 반영. Step 2-1 산출물에 카카오 카테고리 추가, Step 2-4 데이터 품질 이슈 섹션 신설 (프랜차이즈 혼입 및 좌표 오매핑 처리 전략 명시).
+- Backend: `web/lib/db/schema.ts` 전 컬럼에 JSDoc `/** */` 주석 추가.
+- Backend: `web/lib/db/add-comments.sql` DB 컬럼 코멘트 및 `updated_at` 자동 갱신 트리거 추가.
+- Data: `scripts/pipeline/load_csv.py` 데이터 품질 개선 — `location` PostGIS 컬럼 저장, 카카오 카테고리 2단계 세그먼트 저장, 서울 주소 검증, 음식점 카테고리 검증, 서울특별시 전용 CSV 명시.
+- Data: `scripts/pipeline/kakao_geocode.py` 폴백 검색에 서울 지역 조건 추가, `category_name` 반환 추가.
+- Chore: `.gitignore`에 `cvs/*.csv` 추가 (공공데이터 대용량 CSV 제외).
+
 ## 2026-04-17
 
 - Docs: 다음 LLM이 현재 작업 상태와 역할 경계를 바로 이어받을 수 있도록 `HANDOFF.md` 인수인계 문서를 추가.

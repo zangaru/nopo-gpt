@@ -19,16 +19,22 @@
 
 - 로컬 Docker DB가 프로젝트의 기준 DB다.
 - 서울 노포 데이터 덤프가 `cvs/nopo_data_dump.sql`에 있다.
-- `web/actions/restaurant.ts`에는 뷰포트 조회와 상세 조회 Server Actions가 이미 있다.
-- 메인/상세 화면은 현재 프론트 시안 기반 목업 상태이며, 실제 데이터 연결은 아직 진행 전이다.
+- `web/actions/restaurant.ts`에 뷰포트 조회(`getRestaurantsByBounds`), 상세 조회(`getRestaurantById`), 전체 조회(`getAllRestaurants`) Server Actions 구현 완료.
+- 메인/상세/AI검색/제보/리뷰작성 화면 UI가 프론트 시안 기반으로 추가됨 (실제 DB 데이터 연결은 아직 진행 전).
+- FastAPI AI 서버 보일러플레이트는 아직 미완성 상태 (네이버 리뷰 수집 → LLM 연동 전).
 
 ## 지금 이어서 할 일
 
-1. 로컬 DB 상태 확인
-2. 실제 DB 스키마와 덤프 데이터 검증
-3. 프론트가 쓸 최소 조회 계약 정리
-4. 백엔드 전용 Server Actions / AI 응답 구조 고정
-5. 프론트는 목업을 제거하되 화면 구현은 주하가 이어서 진행
+**백엔드 (수빈)**
+1. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
+2. 네이버 블로그 API 리뷰 수집 스크립트 작성
+3. FastAPI 서버 Next.js 연결
+4. LangChain LLM 리뷰 요약 + 노포 지수 산출 API 구현
+
+**프론트 (주하)**
+1. 목업 데이터 제거 후 Server Actions 실제 연결
+2. TanStack Query 세팅 및 캐싱 전략 적용
+3. 반응형 레이아웃 마무리
 
 ## 작업 원칙
 
