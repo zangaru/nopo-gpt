@@ -17,19 +17,25 @@
 
 ## 현재 상태
 
-- 로컬 Docker DB가 프로젝트의 기준 DB다.
-- 서울 노포 데이터 덤프가 `cvs/nopo_data_dump.sql`에 있다.
-- `web/actions/restaurant.ts`에 뷰포트 조회(`getRestaurantsByBounds`), 상세 조회(`getRestaurantById`), 전체 조회(`getAllRestaurants`) Server Actions 구현 완료.
-- 메인/상세/AI검색/제보/리뷰작성 화면 UI가 프론트 시안 기반으로 추가됨 (실제 DB 데이터 연결은 아직 진행 전).
-- FastAPI AI 서버 보일러플레이트는 아직 미완성 상태 (네이버 리뷰 수집 → LLM 연동 전).
+- 로컬 Docker DB(`nopo-db` 컨테이너, `nopo_db` 데이터베이스)가 프로젝트의 기준 DB다.
+- **DB 적재 완료** — restaurants 22,396개 / reviews(naver_blog) 421,695건 저장 완료.
+- DB 검증 완료: 좌표 전수 서울 범위 내, location 전부 있음, 식당당 평균 리뷰 19건.
+- 파이프라인 품질 개선 완료: location PostGIS 저장, 카카오 카테고리 2단계 저장, 서울 주소 검증, 음식점 카테고리 검증.
+- `scripts/pipeline/fetch_naver_reviews.py` 작성 완료 (Phase 3 리뷰 수집 스크립트).
+- `web/actions/restaurant.ts`에 뷰포트/상세/전체 조회 Server Actions 구현 완료.
+- 메인/상세/AI검색/제보/리뷰작성 화면 UI 완료 (실제 DB 데이터 연결은 아직 진행 전).
+- `web/lib/db/schema.ts` JSDoc 주석 + DB 컬럼 코멘트 + `updated_at` 트리거 적용 완료.
+- FastAPI AI 서버 보일러플레이트 미완성 (Phase 3 대상).
 
 ## 지금 이어서 할 일
 
-**백엔드 (수빈)**
-1. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
-2. 네이버 블로그 API 리뷰 수집 스크립트 작성
-3. FastAPI 서버 Next.js 연결
-4. LangChain LLM 리뷰 요약 + 노포 지수 산출 API 구현
+**백엔드 (수빈) — Phase 3 진행 중**
+1. ~~DB 데이터 검증~~ ✅
+2. ~~네이버 블로그 API 리뷰 수집 스크립트 작성~~ ✅
+3. FastAPI 보일러플레이트 완성 (ai-server/)
+4. LangChain LLM 리뷰 요약 + 노포 지수 산출 API 구현 (`POST /api/summary`)
+5. FastAPI 서버 Next.js 연결
+6. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
 
 **프론트 (주하)**
 1. 목업 데이터 제거 후 Server Actions 실제 연결
