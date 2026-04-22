@@ -25,17 +25,18 @@
 - `web/actions/restaurant.ts`에 뷰포트/상세/전체 조회 Server Actions 구현 완료.
 - 메인/상세/AI검색/제보/리뷰작성 화면 UI 완료 (실제 DB 데이터 연결은 아직 진행 전).
 - `web/lib/db/schema.ts` JSDoc 주석 + DB 컬럼 코멘트 + `updated_at` 트리거 적용 완료.
-- FastAPI AI 서버 보일러플레이트 미완성 (Phase 3 대상).
+- `ai-server/` FastAPI 보일러플레이트 완성 — Groq(llama-3.3-70b-versatile) 기반 `POST /api/summary` 동작 확인.
 
 ## 지금 이어서 할 일
 
 **백엔드 (수빈) — Phase 3 진행 중**
 1. ~~DB 데이터 검증~~ ✅
 2. ~~네이버 블로그 API 리뷰 수집 스크립트 작성~~ ✅
-3. FastAPI 보일러플레이트 완성 (ai-server/)
-4. LangChain LLM 리뷰 요약 + 노포 지수 산출 API 구현 (`POST /api/summary`)
-5. FastAPI 서버 Next.js 연결
-6. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
+3. ~~FastAPI 보일러플레이트 완성~~ ✅
+4. ~~LLM 리뷰 요약 + 노포 지수 산출 API (`POST /api/summary`)~~ ✅
+5. 중구 전체 식당 일괄 분석 (배치 스크립트 작성)
+6. FastAPI 서버 Next.js 연결
+7. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
 
 **프론트 (주하)**
 1. 목업 데이터 제거 후 Server Actions 실제 연결

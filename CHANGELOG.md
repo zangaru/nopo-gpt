@@ -5,6 +5,13 @@
 
 ---
 
+## 2026-04-22
+
+- Backend: `ai-server/` FastAPI 보일러플레이트 완성 — core/config, core/database, models/summary, routers/summary, services/llm 구현.
+- Backend: Groq(llama-3.3-70b-versatile) 기반 리뷰 요약 + 노포 지수 산출 API (`POST /api/summary`) 구현 및 동작 확인.
+- Data: `scripts/pipeline/fetch_naver_reviews.py` 네이버 블로그 리뷰 수집 파이프라인 작성 완료 (22,139개 식당 421,695건 수집 완료).
+- Chore: `.gitignore`에 `cvs/*.sql` 추가 (DB 덤프 파일 제외).
+
 ## 2026-04-21
 
 - Docs: `RULES.md` AI 협업 가이드를 학습용 멘토링 규칙에서 모든 AI에 통용되는 실용 가이드로 교체. 주석 규칙에 JSDoc 형식 명시, HANDOFF.md 작업 완료 후 즉시 업데이트 규칙 추가.
