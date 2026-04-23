@@ -19,29 +19,47 @@
 
 - 로컬 Docker DB(`nopo-db` 컨테이너, `nopo_db` 데이터베이스)가 프로젝트의 기준 DB다.
 - **DB 적재 완료** — restaurants 22,396개 / reviews(naver_blog) 421,695건 저장 완료.
-- DB 검증 완료: 좌표 전수 서울 범위 내, location 전부 있음, 식당당 평균 리뷰 19건.
-- 파이프라인 품질 개선 완료: location PostGIS 저장, 카카오 카테고리 2단계 저장, 서울 주소 검증, 음식점 카테고리 검증.
-- `scripts/pipeline/fetch_naver_reviews.py` 작성 완료 (Phase 3 리뷰 수집 스크립트).
-- `web/actions/restaurant.ts`에 뷰포트/상세/전체 조회 Server Actions 구현 완료.
+- **DB 검증 완료** — 좌표 전수 서울 범위 내, location 전부 있음, 식당당 평균 19건 리뷰.
+- **FastAPI AI 서버 완성** — `ai-server/` Groq(llama-3.1-8b-instant) 기반 `POST /api/summary` 동작 확인.
+- **중구 일괄 분석 진행 중** — 1,504개 중 222개 완료. Groq 무료 TPD 한도(100k) 소진으로 중단. 내일 UTC 리셋 후 재개.
+  - 재실행 명령: `cd ai-server && source .venv/bin/activate && python3 batch_analyze.py --gu 중구`
+  - 재실행 시 nopo_score IS NULL 조건으로 자동으로 이어서 처리됨.
+- `web/actions/restaurant.ts` — 뷰포트/상세/전체 조회 Server Actions 구현 완료.
 - 메인/상세/AI검색/제보/리뷰작성 화면 UI 완료 (실제 DB 데이터 연결은 아직 진행 전).
-- `web/lib/db/schema.ts` JSDoc 주석 + DB 컬럼 코멘트 + `updated_at` 트리거 적용 완료.
-- `ai-server/` FastAPI 보일러플레이트 완성 — Groq(llama-3.3-70b-versatile) 기반 `POST /api/summary` 동작 확인.
+
+## AI 서버 실행 방법
+
+```bash
+cd /Users/sbcho/Documents/workspace/study/nopo-gpt/ai-server
+source .venv/bin/activate
+uvicorn app.main:app --reload --port 8000
+```
+
+- 환경변수: 루트 `../.env.local` 자동 로딩 (GROQ_API_KEY, DATABASE_URL, MODEL_NAME)
+- Python 3.9 사용 중 (호환성 경고 무시해도 됨)
 
 ## 지금 이어서 할 일
 
-**백엔드 (수빈) — Phase 3 진행 중**
-1. ~~DB 데이터 검증~~ ✅
-2. ~~네이버 블로그 API 리뷰 수집 스크립트 작성~~ ✅
-3. ~~FastAPI 보일러플레이트 완성~~ ✅
-4. ~~LLM 리뷰 요약 + 노포 지수 산출 API (`POST /api/summary`)~~ ✅
-5. 중구 전체 식당 일괄 분석 (배치 스크립트 작성)
-6. FastAPI 서버 Next.js 연결
-7. 프론트 UI와 실제 DB 데이터 연결 (Server Actions → 카카오맵 마커 렌더링)
+**백엔드 (수빈) — 다음 우선순위**
+1. 중구 일괄 분석 재개 (Groq TPD 리셋 후)
+2. `web/lib/ai/` FastAPI HTTP 클라이언트 작성 — Next.js → FastAPI 연결
+3. 식당 상세 Server Action에서 `POST /api/summary` 호출 연결
+4. Phase 4: `services/embedding.py` + `routers/search.py` RAG 검색 구현
 
 **프론트 (주하)**
 1. 목업 데이터 제거 후 Server Actions 실제 연결
 2. TanStack Query 세팅 및 캐싱 전략 적용
 3. 반응형 레이아웃 마무리
+
+## 주요 환경 변수 (.env.local)
+
+```
+DATABASE_URL=postgresql://nopo_user:nopo_password@127.0.0.1:5433/nopo_db
+GROQ_API_KEY=...
+MODEL_NAME=llama-3.1-8b-instant
+KAKAO_REST_API_KEY=...
+NAVER_CLIENT_ID=...
+```
 
 ## 작업 원칙
 
@@ -52,8 +70,8 @@
 
 ## 다음 LLM을 위한 체크리스트
 
-- 현재 브랜치 상태를 확인한다.
+- 수빈(백엔드) 작업 브랜치: `backend` / 주하(프론트) 작업 브랜치: `frontend` (또는 `main`에서 직접)
 - `git status`로 사용자가 만든 변경과 충돌하지 않는지 본다.
 - `PRD.md`의 역할 분담과 병렬 협업 가이드를 먼저 읽는다.
 - 현재 당장 해야 할 한 가지를 고른 뒤, 프론트 영역은 건드리지 않는다.
-
+- FastAPI 서버는 `ai-server/` 에서 가상환경 활성화 후 실행해야 한다.

@@ -31,7 +31,7 @@ _SYSTEM_PROMPT = """당신은 한국의 노포(오래된 식당) 전문 큐레�
 
 
 def analyze_reviews(reviews: list[str]) -> SummaryResponse:
-    reviews_text = "\n---\n".join(reviews[:20])
+    reviews_text = "\n---\n".join(reviews[:5])
 
     response = _client.chat.completions.create(
         model=settings.model_name,
